@@ -1,4 +1,5 @@
 import { nameElement } from "./naming";
+import { rootComponentName } from "./reactComponent";
 
 export interface PickerOptions {
   /** Where the overlay is drawn — inside MotionLab's root, so its styles apply. */
@@ -66,7 +67,7 @@ export function startPicker(options: PickerOptions): PickerHandle {
     box.style.height = `${rect.height}px`;
     box.style.borderRadius = radius && radius !== "0px" ? radius : "3px";
 
-    labelName.textContent = nameElement(element).name;
+    labelName.textContent = rootComponentName(element) ?? nameElement(element).name;
     labelSize.textContent = `${Math.round(rect.width)} × ${Math.round(rect.height)}`;
     const below = rect.bottom + 34 < window.innerHeight;
     const top = below ? rect.bottom + 6 : Math.max(6, rect.top - 30);

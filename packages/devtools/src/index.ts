@@ -24,11 +24,20 @@ export { recordInteraction, type CapturedMotion, type RecorderHandlers } from ".
 export { cloneForStage } from "./dom/clone";
 export { defaultInteractionFor, type DefaultInteraction } from "./dom/defaultInteraction";
 export {
+  useDomInspection,
+  type DomHost,
+  type DomInspection,
+  type DomInspectionOptions,
+  type ElementExperimentStore,
+} from "./dom/useDomInspection";
+export { reactComponentName, rootComponentName } from "./dom/reactComponent";
+export {
   breadcrumbFor,
   elementPath,
   meaningfulClass,
   nameElement,
   selectorFor,
+  uniqueSelectorFor,
   type PathEntry,
 } from "./dom/naming";
 

@@ -68,7 +68,8 @@ product truth in [PRODUCT.md](PRODUCT.md).
 ```bash
 npm install
 npm run dev              # playground          → http://localhost:3000
-                         # in-app SDK demo     → http://localhost:3000/demo
+                         # pick-anything demo  → http://localhost:3000/demo/any
+                         # registered targets  → http://localhost:3000/demo
 npm run dev:example      # example Next.js app → http://localhost:3001
 npm run build:extension  # → apps/extension/dist
 npm test                 # core + enablement tests
@@ -77,11 +78,39 @@ npm run typecheck        # all packages
 
 ---
 
-## React SDK
+## In your app — no extension needed
 
 ```bash
 npm install motionlab
 ```
+
+```tsx
+// app/layout.tsx
+import { MotionLabDevtools } from "motionlab";
+
+<body>
+  {children}
+  <MotionLabDevtools />
+</body>
+```
+
+That is the whole setup. In development a small **MotionLab** button sits in the
+corner:
+
+1. **Tap it**, then **tap any component** on the page.
+2. A and B replay right where the component is — no recording, nothing to register.
+3. Tune B, **Choose**, **Send to AI** (or Copy code).
+4. **Close** (✕ or Esc). The page is exactly as it was.
+
+In a React development build the panel names what you picked the way your code
+does (`Toast`, `CheckoutCard`), so a decision handed to an agent says which
+component to change. In a production build `<MotionLabDevtools />` renders nothing.
+
+## React SDK — registered components
+
+Picking compares a stand-in copy of the element. To compare the **real**
+component — re-rendered twice, with live state — register it. This needs the
+provider:
 
 ```tsx
 import { MotionLabProvider, MotionLabDevtools } from "motionlab";
@@ -92,7 +121,8 @@ import { MotionLabProvider, MotionLabDevtools } from "motionlab";
 </MotionLabProvider>
 ```
 
-Register the components worth tuning:
+Picking an element inside a registered component's `anchor` opens the registered
+one. Register the components worth tuning:
 
 ```tsx
 <MotionLabTarget

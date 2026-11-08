@@ -149,3 +149,48 @@ export function breadcrumbFor(element: Element): string[] {
   }
   return [...ancestors, self?.name ?? element.tagName.toLowerCase()];
 }
+
+function cssEscape(value: string): string {
+  return typeof CSS !== "undefined" && CSS.escape ? CSS.escape(value) : value.replace(/[^\w-]/g, "\\$&");
+}
+
+function matchesOnly(selector: string, element: Element): boolean {
+  try {
+    const found = document.querySelectorAll(selector);
+    return found.length === 1 && found[0] === element;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * A selector that matches this element and nothing else on the page — for a
+ * coding agent, which needs to find *this* toast, not every `div.flex`.
+ * Short when the markup allows it, a path from the nearest id otherwise.
+ */
+export function uniqueSelectorFor(element: Element): string {
+  const short = selectorFor(element);
+  if (matchesOnly(short, element)) return short;
+
+  const parts: string[] = [];
+  let current: Element | null = element;
+  while (current && current !== document.body && current !== document.documentElement) {
+    const tag = current.tagName.toLowerCase();
+    if (current.id && !/^:r/.test(current.id)) {
+      parts.unshift(`#${cssEscape(current.id)}`);
+    } else {
+      const meaningful = meaningfulClass(current);
+      let part = meaningful && current.classList.contains(meaningful) ? `${tag}.${cssEscape(meaningful)}` : tag;
+      const parent: Element | null = current.parentElement;
+      if (parent) {
+        const sameTag = Array.from(parent.children).filter((child) => child.tagName === current!.tagName);
+        if (sameTag.length > 1) part += `:nth-of-type(${sameTag.indexOf(current) + 1})`;
+      }
+      parts.unshift(part);
+    }
+    const candidate = parts.join(" > ");
+    if (matchesOnly(candidate, element)) return candidate;
+    current = current.parentElement;
+  }
+  return ["body", ...parts].join(" > ");
+}

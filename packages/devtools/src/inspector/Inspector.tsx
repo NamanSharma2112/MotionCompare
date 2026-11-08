@@ -604,6 +604,7 @@ export function Inspector({ host }: { host: InspectorHost }) {
                 Close MotionLab
               </MenuItem>
             </Menu>
+            <IconButton icon="close" label="Close MotionLab" shortcut="Escape" onClick={requestClose} tooltipSide="bottom" />
           </div>
 
           <div className="mlui-body mlui-scroll">

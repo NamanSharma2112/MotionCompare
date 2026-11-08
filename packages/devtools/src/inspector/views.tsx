@@ -52,7 +52,7 @@ export function NothingSelected({
           title="Select something to inspect"
           body={
             canPick
-              ? "Pick a component on the page and interact with it to inspect its motion."
+              ? "Pick any element on the page. A and B replay right where it is."
               : "Register a component with <MotionLabTarget> and it will appear here."
           }
           action={
@@ -88,7 +88,7 @@ export function Picking({ onCancel }: { onCancel(): void }) {
   return (
     <EmptyState
       title="Click a component on the page"
-      body="Hover to preview the outline. Press ↑ to select the parent instead."
+      body="Hover to see what you’ll get. Press ↑ for the parent, Esc to stop."
       action={
         <Button variant="secondary" onClick={onCancel}>
           Cancel
