@@ -104,3 +104,49 @@ export function springOvershoot(spring: SpringTransition): number {
   }
   return clamp(peak, 0, 4);
 }
+
+/**
+ * A spring described the way it feels: how long it takes and how much it
+ * bounces. The same model Motion uses for `visualDuration` and `bounce`, so
+ * a value tuned here reads the same in Motion's docs.
+ *
+ *   ω₀ = 2π / (1.2 · duration)     natural frequency
+ *   bounce = 1 − ζ                 ζ = damping / (2·√(stiffness·mass))
+ */
+export interface SpringFeel {
+  /** Seconds. */
+  duration: number;
+  /** 0 = no overshoot, 1 = never settles. */
+  bounce: number;
+}
+
+export const SPRING_FEEL_LIMITS = {
+  duration: { min: 0.05, max: 2 },
+  bounce: { min: 0, max: 0.9 },
+} as const;
+
+export function springToFeel(spring: SpringTransition): SpringFeel {
+  const mass = Math.max(spring.mass, 0.0001);
+  const stiffness = Math.max(spring.stiffness, 0.0001);
+  const naturalFrequency = Math.sqrt(stiffness / mass);
+  const dampingRatio = spring.damping / (2 * Math.sqrt(stiffness * mass));
+  return {
+    duration: (2 * Math.PI) / (1.2 * naturalFrequency),
+    bounce: Math.max(0, 1 - dampingRatio),
+  };
+}
+
+/** The physics for a feel, keeping the spring's mass, velocity and delay. */
+export function springFromFeel(spring: SpringTransition, feel: SpringFeel): SpringTransition {
+  const mass = Math.max(spring.mass, 0.0001);
+  const duration = Math.max(feel.duration, SPRING_FEEL_LIMITS.duration.min);
+  const bounce = Math.min(Math.max(feel.bounce, 0), SPRING_FEEL_LIMITS.bounce.max);
+  const naturalFrequency = (2 * Math.PI) / (1.2 * duration);
+  const stiffness = mass * naturalFrequency * naturalFrequency;
+  const damping = 2 * (1 - bounce) * Math.sqrt(stiffness * mass);
+  return {
+    ...spring,
+    stiffness: Math.round(stiffness * 10) / 10,
+    damping: Math.round(damping * 100) / 100,
+  };
+}

@@ -27,3 +27,4 @@ export { CommandMenu, type CommandItem, type CommandMenuProps } from "./CommandM
 export { MiniTimeline, CurvePlot, type TimelineLane, type MiniTimelineProps } from "./Timeline";
 export { useToast } from "./Toast";
 export { formatNumber, clampNumber, snapToStep } from "./number";
+export { DialSlider, Folder, type DialSliderProps, type FolderProps } from "./Dial";

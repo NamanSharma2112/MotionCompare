@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import {
   exportVariant,
   getVariant,
@@ -11,7 +11,9 @@ import {
 } from "@motionlab/core";
 import {
   Button,
+  CurvePlot,
   EmptyState,
+  Folder,
   Icon,
   IconButton,
   InteractionRow,
@@ -366,12 +368,12 @@ export function TuneBlock({
   onExperimentChange(next: Experiment): void;
   onCommit(): void;
 }) {
-  const [showValues, setShowValues] = useState(false);
   const variant = getVariant(experiment, editing);
+  const moving = Object.keys({ ...experiment.keyframes.from, ...experiment.keyframes.to }).length;
 
   return (
     <Section label="Tune">
-      <div style={{ marginBottom: 10 }}>
+      <div style={{ marginBottom: 8 }}>
         <SegmentedControl
           block
           label="Variant to tune"
@@ -382,6 +384,17 @@ export function TuneBlock({
           ]}
           onChange={onEditingChange}
         />
+      </div>
+      <div className="mlui-graph" style={{ marginBottom: 8 }}>
+        <div className="mlui-graph-legend" aria-hidden="true">
+          <span>
+            <i data-a="" />A
+          </span>
+          <span>
+            <i />B
+          </span>
+        </div>
+        <CurvePlot a={experiment.variantA.transition} b={experiment.variantB.transition} height={64} />
       </div>
       <TransitionEditor
         transition={variant.transition}
@@ -394,25 +407,15 @@ export function TuneBlock({
         }
         onCommit={onCommit}
       />
-      <button
-        type="button"
-        className="mlui-add"
-        aria-expanded={showValues}
-        onClick={() => setShowValues((value) => !value)}
-        style={{ marginTop: 4, height: 24, fontSize: 11 }}
-      >
-        <span className="mlui-disclosure" data-open={showValues ? "" : undefined}>
-          <Icon name="expand" size={12} />
-        </span>
-        Start and end values
-      </button>
-      {showValues ? (
-        <ValuesEditor
-          keyframes={experiment.keyframes}
-          onChange={(keyframes) => onExperimentChange({ ...experiment, keyframes })}
-          onCommit={onCommit}
-        />
-      ) : null}
+      <div style={{ marginTop: 4 }}>
+        <Folder label="Start and end values" summary={moving ? `${moving} ${moving === 1 ? "value" : "values"}` : undefined}>
+          <ValuesEditor
+            keyframes={experiment.keyframes}
+            onChange={(keyframes) => onExperimentChange({ ...experiment, keyframes })}
+            onCommit={onCommit}
+          />
+        </Folder>
+      </div>
     </Section>
   );
 }

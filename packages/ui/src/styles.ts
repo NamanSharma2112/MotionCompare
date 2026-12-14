@@ -483,6 +483,144 @@ export const UI_CSS = `
   .mlui-slider:hover .mlui-slider-thumb { transform: scale(1.1); }
 }
 
+/* ------------------------------------------------------- DialKit dials -- */
+/* One bar per parameter: name left, value right, the fill is the value. */
+.mlui-dials { display: flex; flex-direction: column; gap: 4px; }
+.mlui-dial-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.mlui-dial {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--ml-hover);
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+  font-size: ${fontSize.ui}px;
+  transition: background-color ${motion.press}ms ${E};
+}
+.mlui-dial-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--ml-active);
+  transform-origin: left center;
+  pointer-events: none;
+}
+.mlui-dial-handle {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  margin-left: -3px;
+  border-radius: 1px;
+  background: var(--ml-muted);
+  opacity: 0;
+  transition: opacity ${motion.press}ms ${E};
+  pointer-events: none;
+}
+.mlui-dial-label {
+  position: relative;
+  color: var(--ml-muted);
+  white-space: nowrap;
+  transition: color ${motion.press}ms ${E};
+  pointer-events: none;
+}
+.mlui-dial-value {
+  position: relative;
+  color: var(--ml-text);
+  font-variant-numeric: tabular-nums;
+  cursor: text;
+  padding: 2px 4px;
+  margin-right: -4px;
+  border-radius: 4px;
+}
+.mlui-dial-unit { color: var(--ml-faint); margin-left: 1px; }
+.mlui-dial-input {
+  position: relative;
+  width: 64px;
+  height: 22px;
+  margin-right: -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 5px;
+  outline: none;
+  background: var(--ml-panel);
+  box-shadow: 0 0 0 1px var(--ml-accent);
+  color: var(--ml-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.mlui-dial[data-dragging] { cursor: grabbing; background: var(--ml-active); }
+.mlui-dial[data-dragging] .mlui-dial-handle { opacity: 1; background: var(--ml-text); }
+.mlui-dial[data-dragging] .mlui-dial-label { color: var(--ml-text); }
+.mlui-dial:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--ml-accent); }
+.mlui-dial:focus-visible .mlui-dial-handle { opacity: 1; }
+@media (hover: hover) and (pointer: fine) {
+  .mlui-dial:hover .mlui-dial-handle { opacity: 1; }
+  .mlui-dial:hover .mlui-dial-label { color: var(--ml-text); }
+  .mlui-dial-value:hover { background: var(--ml-active); }
+}
+
+.mlui-folder { border-radius: 8px; }
+.mlui-folder-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ml-muted);
+  font: inherit;
+  font-size: ${fontSize.ui}px;
+  cursor: pointer;
+  transition: background-color ${motion.press}ms ${E}, color ${motion.press}ms ${E};
+}
+.mlui-folder-meta { display: inline-flex; align-items: center; gap: 6px; color: var(--ml-faint); }
+.mlui-folder-chevron { transition: transform ${motion.press}ms ${E}; }
+.mlui-folder[data-open] .mlui-folder-chevron { transform: rotate(90deg); }
+.mlui-folder[data-open] .mlui-folder-head { color: var(--ml-text); }
+.mlui-folder-body { display: flex; flex-direction: column; gap: 4px; padding: 2px 0 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .mlui-folder-head:hover { background: var(--ml-hover); color: var(--ml-text); }
+}
+.mlui-folder-head:focus-visible { outline: none; box-shadow: inset 0 0 0 1px var(--ml-accent); }
+
+/* The curve, in its own well, the way DialKit shows a spring. */
+.mlui-graph {
+  position: relative;
+  border-radius: 8px;
+  background: var(--ml-hover);
+  padding: 6px 8px 2px;
+}
+.mlui-graph-legend {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  display: flex;
+  gap: 10px;
+  font-size: ${fontSize.meta}px;
+  color: var(--ml-faint);
+  pointer-events: none;
+}
+.mlui-graph-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 0;
+  margin-right: 5px;
+  vertical-align: middle;
+  border-top: 1.5px solid var(--ml-text);
+}
+.mlui-graph-legend i[data-a] { border-top: 1.5px dashed var(--ml-muted); }
+
 /* ------------------------------------------------- segmented / chips etc -- */
 .mlui-seg {
   display: inline-flex;
@@ -908,7 +1046,7 @@ export const UI_CSS = `
   .mlui-toast { transform: translateX(-50%) !important; }
   .mlui-btn:active, .mlui-icon-btn:active, .mlui-chip:active, .mlui-launcher:active { transform: none; }
   .mlui-dot[data-pulse] { animation: none; }
-  .mlui-switch::after, .mlui-slider-thumb, .mlui-disclosure { transition: none; }
+  .mlui-switch::after, .mlui-slider-thumb, .mlui-disclosure, .mlui-dial, .mlui-dial-handle, .mlui-dial-label, .mlui-folder-chevron { transition: none; }
 }
 `;
 

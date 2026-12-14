@@ -7,6 +7,9 @@ import {
   convertTransition,
   matchPreset,
   presetTransition,
+  springFromFeel,
+  springToFeel,
+  SPRING_FEEL_LIMITS,
   toBezier,
   type BezierDefinition,
   type EasingTransition,
@@ -15,15 +18,7 @@ import {
   type SpringTransition,
   type TransitionConfig,
 } from "@motionlab/core";
-import {
-  ChipGroup,
-  Icon,
-  InspectorRow,
-  NumberField,
-  Parameter,
-  PropertyRow,
-  SegmentedControl,
-} from "@motionlab/ui";
+import { ChipGroup, DialSlider, Folder, NumberField, SegmentedControl } from "@motionlab/ui";
 import { EASING_CHOICES, VALUE_FIELDS, isNamed } from "./format";
 
 export interface TransitionEditorProps {
@@ -33,17 +28,26 @@ export interface TransitionEditorProps {
   onCommit(): void;
 }
 
+type SpringMode = "time" | "physics";
+// Remembered for the session: switching components keeps the way you think.
+let lastSpringMode: SpringMode = "time";
+
 /**
- * Contextual controls: a spring shows stiffness, damping and mass; an easing
- * shows curve, duration and delay. Nothing irrelevant is ever on screen, and
- * the rarely-touched settings wait behind Advanced.
+ * DialKit-style controls: one bar per parameter, only the ones this kind of
+ * transition has. A spring is tuned by feel (duration and bounce) or by
+ * physics (stiffness, damping, mass) — the same spring either way.
  */
 export function TransitionEditor({ transition, onChange, onCommit }: TransitionEditorProps) {
   const preset = matchPreset(transition);
+  const [mode, setModeState] = useState<SpringMode>(lastSpringMode);
+  const setMode = (next: SpringMode) => {
+    lastSpringMode = next;
+    setModeState(next);
+  };
 
   return (
     <div className="mlui-stack">
-      <InspectorRow label="Type">
+      <div className="mlui-hstack" style={{ justifyContent: "space-between", gap: 8 }}>
         <SegmentedControl
           label="Transition type"
           value={transition.type}
@@ -56,9 +60,20 @@ export function TransitionEditor({ transition, onChange, onCommit }: TransitionE
             onCommit();
           }}
         />
-      </InspectorRow>
+        {transition.type === "spring" ? (
+          <SegmentedControl
+            label="Tune the spring by"
+            value={mode}
+            options={[
+              { value: "time", label: "Time" },
+              { value: "physics", label: "Physics" },
+            ]}
+            onChange={setMode}
+          />
+        ) : null}
+      </div>
 
-      <div style={{ margin: "6px 0 10px" }}>
+      <div style={{ margin: "8px 0 8px" }}>
         <ChipGroup
           label="Presets"
           value={preset?.id}
@@ -76,87 +91,113 @@ export function TransitionEditor({ transition, onChange, onCommit }: TransitionE
       </div>
 
       {transition.type === "spring" ? (
-        <SpringFields transition={transition} onChange={onChange} onCommit={onCommit} />
+        <SpringDials transition={transition} mode={mode} onChange={onChange} onCommit={onCommit} />
       ) : (
-        <EasingFields transition={transition} onChange={onChange} onCommit={onCommit} />
+        <EasingDials transition={transition} onChange={onChange} onCommit={onCommit} />
       )}
     </div>
   );
 }
 
-function SpringFields({
+function SpringDials({
   transition,
+  mode,
   onChange,
   onCommit,
 }: {
   transition: SpringTransition;
+  mode: SpringMode;
   onChange(next: TransitionConfig): void;
   onCommit(): void;
 }) {
-  const [advanced, setAdvanced] = useState(false);
   const set = (patch: Partial<SpringTransition>) => onChange({ ...transition, ...patch });
   const limits = TRANSITION_LIMITS;
+  const feel = springToFeel(transition);
 
   return (
-    <>
-      <Parameter
-        label="Stiffness"
-        value={transition.stiffness}
-        min={limits.stiffness.min}
-        max={limits.stiffness.max}
-        step={1}
-        onChange={(stiffness) => set({ stiffness })}
-        onCommit={onCommit}
-      />
-      <Parameter
-        label="Damping"
-        value={transition.damping}
-        min={limits.damping.min}
-        max={limits.damping.max}
-        step={1}
-        onChange={(damping) => set({ damping })}
-        onCommit={onCommit}
-      />
-      <Parameter
-        label="Mass"
-        value={transition.mass}
-        min={limits.mass.min}
-        max={limits.mass.max}
-        step={0.05}
-        precision={2}
-        onChange={(mass) => set({ mass })}
-        onCommit={onCommit}
-      />
-      <AdvancedToggle open={advanced} onToggle={() => setAdvanced((value) => !value)} />
-      {advanced ? (
-        <div style={{ paddingBottom: 2 }}>
-          <Parameter
-            label="Velocity"
-            value={transition.velocity ?? 0}
-            min={limits.velocity.min}
-            max={limits.velocity.max}
-            step={0.5}
+    <div className="mlui-dials">
+      {mode === "time" ? (
+        <>
+          <DialSlider
+            label="Duration"
+            value={Number(feel.duration.toFixed(2))}
+            min={SPRING_FEEL_LIMITS.duration.min}
+            max={SPRING_FEEL_LIMITS.duration.max}
+            step={0.01}
+            unit="s"
+            onChange={(duration) => onChange(springFromFeel(transition, { ...feel, duration }))}
+            onCommit={onCommit}
+          />
+          <DialSlider
+            label="Bounce"
+            value={Number(feel.bounce.toFixed(2))}
+            min={SPRING_FEEL_LIMITS.bounce.min}
+            max={SPRING_FEEL_LIMITS.bounce.max}
+            step={0.01}
+            onChange={(bounce) => onChange(springFromFeel(transition, { ...feel, bounce }))}
+            onCommit={onCommit}
+          />
+        </>
+      ) : (
+        <>
+          <DialSlider
+            label="Stiffness"
+            value={transition.stiffness}
+            min={limits.stiffness.min}
+            max={limits.stiffness.max}
+            step={1}
+            onChange={(stiffness) => set({ stiffness })}
+            onCommit={onCommit}
+          />
+          <DialSlider
+            label="Damping"
+            value={transition.damping}
+            min={limits.damping.min}
+            max={limits.damping.max}
+            step={0.1}
             precision={1}
-            onChange={(velocity) => set({ velocity })}
+            onChange={(damping) => set({ damping })}
             onCommit={onCommit}
           />
-          <Parameter
-            label="Delay"
-            value={transition.delay ?? 0}
-            min={limits.delay.min}
-            max={limits.delay.max}
-            step={10}
-            unit="ms"
-            onChange={(delay) => set({ delay })}
+          <DialSlider
+            label="Mass"
+            value={transition.mass}
+            min={limits.mass.min}
+            max={limits.mass.max}
+            step={0.05}
+            precision={2}
+            onChange={(mass) => set({ mass })}
             onCommit={onCommit}
           />
-        </div>
-      ) : null}
-    </>
+        </>
+      )}
+      <Folder label="Advanced">
+        <DialSlider
+          label="Velocity"
+          value={transition.velocity ?? 0}
+          min={limits.velocity.min}
+          max={limits.velocity.max}
+          step={0.5}
+          precision={1}
+          onChange={(velocity) => set({ velocity })}
+          onCommit={onCommit}
+        />
+        <DialSlider
+          label="Delay"
+          value={transition.delay ?? 0}
+          min={limits.delay.min}
+          max={limits.delay.max}
+          step={10}
+          unit="ms"
+          onChange={(delay) => set({ delay })}
+          onCommit={onCommit}
+        />
+      </Folder>
+    </div>
   );
 }
 
-function EasingFields({
+function EasingDials({
   transition,
   onChange,
   onCommit,
@@ -170,62 +211,56 @@ function EasingFields({
   const bezier = toBezier(transition.ease);
 
   return (
-    <>
-      <div className="mlui-param">
-        <div className="mlui-param-head">
-          <span className="mlui-param-label">Curve</span>
+    <div className="mlui-dials">
+      <ChipGroup
+        label="Curve"
+        value={custom ? "custom" : String(transition.ease)}
+        options={EASING_CHOICES}
+        onSelect={(value) => {
+          set({ ease: value === "custom" ? bezier : (value as EasingTransition["ease"]) });
+          onCommit();
+        }}
+      />
+      {custom ? (
+        <div
+          style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 2, margin: "2px 0 4px" }}
+          aria-label="Cubic bezier handles"
+          role="group"
+        >
+          {(["x1", "y1", "x2", "y2"] as const).map((name, index) => (
+            <div key={name} className="mlui-hstack" style={{ gap: 0, justifyContent: "space-between" }}>
+              <span className="mlui-meta mlui-faint" style={{ paddingLeft: 2 }}>
+                {name}
+              </span>
+              <NumberField
+                label={`Bezier ${name}`}
+                value={bezier[index] ?? 0}
+                min={name.startsWith("x") ? 0 : -1}
+                max={name.startsWith("x") ? 1 : 2}
+                step={0.01}
+                precision={2}
+                onChange={(value) => {
+                  const next = [...bezier] as BezierDefinition;
+                  next[index] = value;
+                  set({ ease: next });
+                }}
+                onCommit={onCommit}
+              />
+            </div>
+          ))}
         </div>
-        <ChipGroup
-          label="Curve"
-          value={custom ? "custom" : String(transition.ease)}
-          options={EASING_CHOICES}
-          onSelect={(value) => {
-            set({ ease: value === "custom" ? bezier : (value as EasingTransition["ease"]) });
-            onCommit();
-          }}
-        />
-        {custom ? (
-          <div
-            style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 2, marginTop: 6 }}
-            aria-label="Cubic bezier handles"
-            role="group"
-          >
-            {(["x1", "y1", "x2", "y2"] as const).map((name, index) => (
-              <div key={name} className="mlui-hstack" style={{ gap: 0, justifyContent: "space-between" }}>
-                <span className="mlui-meta mlui-faint" style={{ paddingLeft: 2 }}>
-                  {name}
-                </span>
-                <NumberField
-                  label={`Bezier ${name}`}
-                  value={bezier[index] ?? 0}
-                  min={name.startsWith("x") ? 0 : -1}
-                  max={name.startsWith("x") ? 1 : 2}
-                  step={0.01}
-                  precision={2}
-                  onChange={(value) => {
-                    const next = [...bezier] as BezierDefinition;
-                    next[index] = value;
-                    set({ ease: next });
-                  }}
-                  onCommit={onCommit}
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </div>
-      <div style={{ height: 6 }} />
-      <Parameter
+      ) : null}
+      <DialSlider
         label="Duration"
         value={transition.duration}
         min={TRANSITION_LIMITS.duration.min}
-        max={1200}
+        max={2000}
         step={10}
         unit="ms"
         onChange={(duration) => set({ duration })}
         onCommit={onCommit}
       />
-      <Parameter
+      <DialSlider
         label="Delay"
         value={transition.delay ?? 0}
         min={TRANSITION_LIMITS.delay.min}
@@ -235,24 +270,7 @@ function EasingFields({
         onChange={(delay) => set({ delay })}
         onCommit={onCommit}
       />
-    </>
-  );
-}
-
-function AdvancedToggle({ open, onToggle }: { open: boolean; onToggle(): void }) {
-  return (
-    <button
-      type="button"
-      className="mlui-add"
-      aria-expanded={open}
-      onClick={onToggle}
-      style={{ marginTop: 6, height: 24, fontSize: 11 }}
-    >
-      <span className="mlui-disclosure" data-open={open ? "" : undefined}>
-        <Icon name="expand" size={12} />
-      </span>
-      Advanced
-    </button>
+    </div>
   );
 }
 
@@ -274,32 +292,42 @@ export function ValuesEditor({ keyframes, onChange, onCommit }: ValuesEditorProp
   const keys = VALUE_ORDER.filter((key) => key in keyframes.from || key in keyframes.to);
   if (keys.length === 0) return null;
 
+  const set = (edge: "from" | "to", key: (typeof VALUE_ORDER)[number], value: number) => {
+    const next: MotionKeyframes = { from: { ...keyframes.from }, to: { ...keyframes.to } };
+    (next[edge] as MotionValues)[key] = value;
+    onChange(next);
+  };
+
   return (
-    <div className="mlui-stack">
+    <div className="mlui-dials">
       {keys.map((key) => {
         const field = VALUE_FIELDS[key];
         const neutral = key === "opacity" || key === "scale" ? 1 : 0;
+        const shared = {
+          min: field.min,
+          max: field.max,
+          step: field.step,
+          precision: field.precision,
+          ...(field.unit ? { unit: field.unit } : {}),
+          onCommit,
+        };
         return (
-          <PropertyRow
-            key={key}
-            label={field.label}
-            from={keyframes.from[key] ?? neutral}
-            to={keyframes.to[key] ?? neutral}
-            min={field.min}
-            max={field.max}
-            step={field.step}
-            precision={field.precision}
-            {...(field.unit ? { unit: field.unit } : {})}
-            onChange={(edge, value) => {
-              const next: MotionKeyframes = {
-                from: { ...keyframes.from },
-                to: { ...keyframes.to },
-              };
-              (next[edge] as MotionValues)[key] = value;
-              onChange(next);
-            }}
-            onCommit={onCommit}
-          />
+          <div key={key} className="mlui-dial-pair">
+            <DialSlider
+              {...shared}
+              label={field.label}
+              ariaLabel={`${field.label} start`}
+              value={keyframes.from[key] ?? neutral}
+              onChange={(value) => set("from", key, value)}
+            />
+            <DialSlider
+              {...shared}
+              label="→"
+              ariaLabel={`${field.label} end`}
+              value={keyframes.to[key] ?? neutral}
+              onChange={(value) => set("to", key, value)}
+            />
+          </div>
         );
       })}
     </div>
